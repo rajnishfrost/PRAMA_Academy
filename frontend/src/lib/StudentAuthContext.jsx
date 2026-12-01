@@ -1,5 +1,13 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { studentApi } from './api'
+import { useAuth } from './AuthContext'
+
+// Staff roles that get every tool, same as an enrolled student (matched case-insensitively)
+const TOOL_STAFF_ROLES = ['super admin', 'admin', 'teacher']
+const isToolStaff = (user) => {
+  const name = String(user?.role?.name || '').trim().toLowerCase().replace(/s$/, '')
+  return TOOL_STAFF_ROLES.includes(name)
+}
 
 const StudentAuthContext = createContext(null)
 
@@ -8,6 +16,7 @@ const TOKEN_KEY = 'student_token'
 export function StudentAuthProvider({ children }) {
   const [student, setStudent] = useState(null)
   const [loading, setLoading] = useState(true)
+  const { user, loading: staffLoading } = useAuth()
 
   useEffect(() => {
     const token = localStorage.getItem(TOKEN_KEY)
@@ -53,17 +62,20 @@ export function StudentAuthProvider({ children }) {
   const isBatch = student?.accountType === 'batch'
   const isSignup = student?.accountType === 'signup'
 
+  const isStaff = isToolStaff(user)
+
   // Tool access: Virtual Abacus is public (usable without login). Batch
-  // (enrolled) students get all tools; everyone else (logged-out visitors
-  // and free signup accounts) gets the Virtual Abacus only.
+  // (enrolled) students and staff (Super Admin / Admin / Teacher) get all
+  // tools; everyone else (logged-out visitors and free signup accounts)
+  // gets the Virtual Abacus only.
   const canUseTool = (toolId) => {
-    if (isBatch) return true
+    if (isBatch || isStaff) return true
     return toolId === 'virtual-abacus'
   }
 
   return (
     <StudentAuthContext.Provider
-      value={{ student, setStudent, setSession, loading, login, signup, logout, refresh, isBatch, isSignup, canUseTool }}
+      value={{ student, setStudent, setSession, loading: loading || staffLoading, login, signup, logout, refresh, isBatch, isSignup, isStaff, canUseTool }}
     >
       {children}
     </StudentAuthContext.Provider>
