@@ -1,23 +1,78 @@
 import { Router } from 'express'
 import User from '../models/User.js'
 import Role from '../models/Role.js'
+import Student from '../models/Student.js'
+import Submission from '../models/Submission.js'
 import { authenticate } from '../middleware/auth.js'
 import { checkPermission } from '../middleware/rbac.js'
 
 const router = Router()
 
-// List all users
+// List everyone: staff users, enrolled (batch) students and free signups.
+// ?type=all|staff|batch|signup (default all), ?search=, ?page=, ?limit=
+// Each row carries `kind`: 'staff' or 'student'.
+const escapeRx = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 router.get('/', authenticate, checkPermission('users', 'read'), async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1)
     const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10))
     const skip = (page - 1) * limit
+    const type = ['staff', 'batch', 'signup'].includes(req.query.type) ? req.query.type : 'all'
 
-    const [users, total] = await Promise.all([
-      User.find().populate('role').sort('-createdAt').skip(skip).limit(limit),
-      User.countDocuments(),
+    const search = String(req.query.search || '').trim()
+    const textFilter = search ? { $or: [{ name: new RegExp(escapeRx(search), 'i') }, { email: new RegExp(escapeRx(search), 'i') }] } : {}
+
+    const wantStaff = type === 'all' || type === 'staff'
+    const wantStudents = type !== 'staff'
+    const studentFilter = { ...textFilter }
+    if (type === 'batch' || type === 'signup') studentFilter.accountType = type
+
+    // Fetch enough of each list to cover this page, merge by newest, then slice.
+    const take = skip + limit
+    const [staff, staffTotal, students, studentTotal] = await Promise.all([
+      wantStaff ? User.find(textFilter).populate('role').sort('-createdAt').limit(take) : [],
+      wantStaff ? User.countDocuments(textFilter) : 0,
+      wantStudents ? Student.find(studentFilter).populate('batch', 'name').sort('-createdAt').limit(take) : [],
+      wantStudents ? Student.countDocuments(studentFilter) : 0,
     ])
-    res.json({ users, total, page, pages: Math.ceil(total / limit) })
+
+    const rows = [
+      ...staff.map((u) => ({ ...u.toJSON(), kind: 'staff' })),
+      ...students.map((s) => ({ ...s.toJSON(), kind: 'student' })),
+    ]
+      .sort((x, y) => new Date(y.createdAt) - new Date(x.createdAt))
+      .slice(skip, skip + limit)
+
+    const total = staffTotal + studentTotal
+    res.json({ users: rows, total, page, pages: Math.ceil(total / limit) })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// Activate / deactivate a student account from the Users module
+router.put('/students/:id', authenticate, checkPermission('users', 'edit'), async (req, res) => {
+  try {
+    const student = await Student.findById(req.params.id)
+    if (!student) return res.status(404).json({ message: 'Student not found' })
+    if (req.body.isActive !== undefined) student.isActive = Boolean(req.body.isActive)
+    await student.save()
+    await student.populate('batch', 'name')
+    res.json({ user: { ...student.toJSON(), kind: 'student' } })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// Delete a student account (and their homework submissions) from the Users module
+router.delete('/students/:id', authenticate, checkPermission('users', 'delete'), async (req, res) => {
+  try {
+    const student = await Student.findById(req.params.id)
+    if (!student) return res.status(404).json({ message: 'Student not found' })
+    await Submission.deleteMany({ student: student._id })
+    await student.deleteOne()
+    res.json({ message: 'Student deleted' })
   } catch (err) {
     res.status(500).json({ message: err.message })
   }
@@ -36,7 +91,7 @@ router.post('/', authenticate, checkPermission('users', 'write'), async (req, re
 
     const user = await User.create({ name, email, password, role: roleId })
     await user.populate('role')
-    res.status(201).json({ user })
+    res.status(201).json({ user: { ...user.toJSON(), kind: 'staff' } })
   } catch (err) {
     if (err.code === 11000) return res.status(400).json({ message: 'Email already exists' })
     res.status(500).json({ message: err.message })
@@ -69,7 +124,7 @@ router.put('/:id', authenticate, checkPermission('users', 'edit'), async (req, r
     await user.save()
     await user.populate('role')
 
-    res.json({ user })
+    res.json({ user: { ...user.toJSON(), kind: 'staff' } })
   } catch (err) {
     res.status(500).json({ message: err.message })
   }

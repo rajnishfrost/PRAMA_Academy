@@ -36,6 +36,11 @@ export function AuthProvider({ children }) {
   }
 
   const isSuperAdmin = user?.role?.name === 'Super Admin'
+  // Super Admin or Admin (matched case-insensitively)
+  const isAdmin = ['super admin', 'admin'].includes(String(user?.role?.name || '').trim().toLowerCase())
+  // Students module: admins always; other roles only when they teach a batch
+  // (`teachesBatches` comes from the backend on login and /auth/me).
+  const canSeeStudents = Boolean(user) && (isAdmin || Boolean(user.teachesBatches))
 
   const hasPermission = (module, action) => {
     if (!user) return false
@@ -45,7 +50,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, setSession, logout, isSuperAdmin, hasPermission }}>
+    <AuthContext.Provider value={{ user, loading, login, setSession, logout, isSuperAdmin, isAdmin, canSeeStudents, hasPermission }}>
       {children}
     </AuthContext.Provider>
   )

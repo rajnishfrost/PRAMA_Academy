@@ -4,20 +4,21 @@ import Batch from '../models/Batch.js'
 import Submission from '../models/Submission.js'
 import { authenticate } from '../middleware/auth.js'
 import { checkPermission } from '../middleware/rbac.js'
-import { scopedBatchIds, inScope, canAccessBatch } from '../lib/teacherScope.js'
+import { scopedBatchIds, inScope, canAccessBatch, requireStudentAccess } from '../lib/teacherScope.js'
 
 const router = Router()
 
-// List students (filter: batch, accountType, search, pagination)
-router.get('/', authenticate, checkPermission('students', 'read'), async (req, res) => {
+// List enrolled students (filter: batch, search, pagination)
+router.get('/', authenticate, checkPermission('students', 'read'), requireStudentAccess, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1)
     const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 20))
     const skip = (page - 1) * limit
 
-    const filter = {}
+    // Students module = enrolled (batch) students only. Free signups are
+    // listed under the Users module.
+    const filter = { accountType: 'batch' }
     if (req.query.batch) filter.batch = req.query.batch
-    if (req.query.accountType) filter.accountType = req.query.accountType
     if (req.query.search) {
       const rx = new RegExp(req.query.search.trim(), 'i')
       filter.$or = [{ name: rx }, { email: rx }]
@@ -44,7 +45,7 @@ router.get('/', authenticate, checkPermission('students', 'read'), async (req, r
 })
 
 // Single student
-router.get('/:id', authenticate, checkPermission('students', 'read'), async (req, res) => {
+router.get('/:id', authenticate, checkPermission('students', 'read'), requireStudentAccess, async (req, res) => {
   try {
     const student = await Student.findById(req.params.id).populate('batch', 'name')
     if (!student) return res.status(404).json({ message: 'Student not found' })
@@ -57,7 +58,7 @@ router.get('/:id', authenticate, checkPermission('students', 'read'), async (req
 })
 
 // Create a batch (enrolled) student
-router.post('/', authenticate, checkPermission('students', 'write'), async (req, res) => {
+router.post('/', authenticate, checkPermission('students', 'write'), requireStudentAccess, async (req, res) => {
   try {
     const { name, email, password, batch } = req.body
     if (!name || !email || !password) return res.status(400).json({ message: 'Name, email and password are required' })
@@ -80,7 +81,7 @@ router.post('/', authenticate, checkPermission('students', 'write'), async (req,
 })
 
 // Update (name, email, batch, accountType, isActive, optional password reset)
-router.put('/:id', authenticate, checkPermission('students', 'edit'), async (req, res) => {
+router.put('/:id', authenticate, checkPermission('students', 'edit'), requireStudentAccess, async (req, res) => {
   try {
     const student = await Student.findById(req.params.id)
     if (!student) return res.status(404).json({ message: 'Student not found' })
@@ -119,7 +120,7 @@ router.put('/:id', authenticate, checkPermission('students', 'edit'), async (req
 })
 
 // Delete student (and their submissions)
-router.delete('/:id', authenticate, checkPermission('students', 'delete'), async (req, res) => {
+router.delete('/:id', authenticate, checkPermission('students', 'delete'), requireStudentAccess, async (req, res) => {
   try {
     const student = await Student.findById(req.params.id)
     if (!student) return res.status(404).json({ message: 'Student not found' })

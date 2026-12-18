@@ -13,7 +13,6 @@ export default function AdminStudents() {
   const [pages, setPages] = useState(1)
   const [search, setSearch] = useState('')
   const [batch, setBatch] = useState('')
-  const [type, setType] = useState('')
   const { hasPermission, isSuperAdmin } = useAuth()
 
   const canWrite = isSuperAdmin || hasPermission('students', 'write')
@@ -24,14 +23,13 @@ export default function AdminStudents() {
     const params = new URLSearchParams({ page: p, limit: 20 })
     if (search.trim()) params.set('search', search.trim())
     if (batch) params.set('batch', batch)
-    if (type) params.set('accountType', type)
     api.get(`/admin/students?${params}`).then((d) => {
       setStudents(d.students); setPages(d.pages || 1); setPage(d.page || 1)
     }).catch(() => {}).finally(() => setLoading(false))
   }
 
   useEffect(() => { api.get('/batches').then((d) => setBatches(d.batches)).catch(() => {}) }, [])
-  useEffect(() => { fetchStudents(1) /* eslint-disable-next-line */ }, [batch, type])
+  useEffect(() => { fetchStudents(1) /* eslint-disable-next-line */ }, [batch])
 
   const handleDelete = async (id) => {
     if (!confirm('Delete this student? Their submissions will also be removed.')) return
@@ -42,7 +40,10 @@ export default function AdminStudents() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl md:text-2xl font-bold text-gray-900">Students</h1>
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">Students</h1>
+          <p className="text-xs text-gray-500 mt-1">Enrolled batch students. Free website signups are under Users.</p>
+        </div>
         {canWrite && (
           <Link to="/admin/students/new" className="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">+ Add Student</Link>
         )}
@@ -59,11 +60,6 @@ export default function AdminStudents() {
           <option value="">All batches</option>
           {batches.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
         </select>
-        <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none">
-          <option value="">All types</option>
-          <option value="batch">Enrolled (batch)</option>
-          <option value="signup">Free (signup)</option>
-        </select>
       </div>
 
       {loading ? (
@@ -77,7 +73,6 @@ export default function AdminStudents() {
               <thead className="bg-gray-50 border-b">
                 <tr>
                   <th className="text-left px-5 py-3 font-medium text-gray-500">Student</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">Type</th>
                   <th className="text-left px-5 py-3 font-medium text-gray-500">Batch</th>
                   <th className="text-left px-5 py-3 font-medium text-gray-500">Status</th>
                   <th className="text-right px-5 py-3 font-medium text-gray-500">Actions</th>
@@ -98,11 +93,6 @@ export default function AdminStudents() {
                           <p className="text-xs text-gray-500 truncate">{s.email}</p>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={`text-xs font-medium px-2 py-1 rounded-full ${s.accountType === 'batch' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
-                        {s.accountType === 'batch' ? 'Enrolled' : 'Free'}
-                      </span>
                     </td>
                     <td className="px-5 py-4 text-gray-500">{s.batch?.name || '-'}</td>
                     <td className="px-5 py-4">

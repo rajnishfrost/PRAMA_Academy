@@ -12,6 +12,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from
+  const invite = location.state?.invite
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -50,7 +51,11 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Login</h1>
-          <p className="text-sm text-gray-500 mt-1">Sign in to your Prama Academy account.</p>
+          {invite ? (
+            <p className="text-sm text-gray-500 mt-1">Sign in to join <span className="font-semibold text-gray-900">{invite}</span>.</p>
+          ) : (
+            <p className="text-sm text-gray-500 mt-1">Sign in to your Prama Academy account.</p>
+          )}
         </div>
 
         <form onSubmit={submit} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 space-y-4">
@@ -95,7 +100,7 @@ export default function Login() {
 
           <p className="text-sm text-gray-500 text-center">
             New here?{' '}
-            <Link to="/signup" className="text-primary font-medium hover:underline">Create an account</Link>
+            <Link to="/signup" state={from ? { from, invite } : undefined} className="text-primary font-medium hover:underline">Create an account</Link>
           </p>
         </form>
 

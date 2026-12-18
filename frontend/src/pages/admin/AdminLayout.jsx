@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { NavLink, Outlet, Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/AuthContext'
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', end: true },
+  // Tools live on the public site; every logged-in role can open and use them
+  { to: '/tools', label: 'Tools', icon: 'M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437' },
   { to: '/admin/analytics', label: 'Analytics', icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z', module: 'analytics' },
   { to: '/admin/courses', label: 'Courses', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', module: 'courses' },
   { to: '/admin/team', label: 'Team', icon: 'M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z', module: 'team' },
@@ -18,11 +20,17 @@ const navItems = [
 ]
 
 export default function AdminLayout() {
-  const { user, logout, hasPermission } = useAuth()
+  const { user, logout, hasPermission, canSeeStudents } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
+  // The content pane scrolls on its own (not the window), so reset it on navigation
+  const mainRef = useRef(null)
+  const { pathname } = useLocation()
+  useEffect(() => { mainRef.current?.scrollTo(0, 0) }, [pathname])
+
   const visibleItems = navItems.filter((item) => {
-    if (!item.module) return true // Dashboard - always visible
+    if (!item.module) return true // Dashboard & Tools - always visible
+    if (item.module === 'students' && !canSeeStudents) return false
     return hasPermission(item.module, 'read')
   })
 
@@ -30,7 +38,7 @@ export default function AdminLayout() {
   const handleNav = () => setSidebarOpen(false)
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
+    <div className="h-screen flex overflow-hidden bg-gray-100">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -43,7 +51,7 @@ export default function AdminLayout() {
       <aside className={`
         fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 text-white flex flex-col shrink-0
         transform transition-transform duration-200 ease-in-out
-        lg:relative lg:translate-x-0
+        lg:static lg:h-full lg:translate-x-0
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         <div className="p-5 border-b border-gray-800 flex items-center justify-between">
@@ -101,7 +109,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Mobile top bar */}
         <header className="lg:hidden bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
           <button
@@ -120,7 +128,7 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto">
+        <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto">
           <div className="p-4 md:p-6 lg:p-8">
             <Outlet />
           </div>

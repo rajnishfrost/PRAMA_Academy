@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
-      port: parseInt(env.VITE_PORT) || 3020,
+      port: parseInt(env.VITE_PORT) || 3021,
     },
   }
 })

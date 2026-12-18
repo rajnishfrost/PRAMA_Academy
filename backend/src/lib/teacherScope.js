@@ -1,11 +1,36 @@
 import Batch from '../models/Batch.js'
 
-// Super Admin sees everything; everyone else is scoped to the batches they teach.
-export function isSuperAdmin(user) {
-  return user?.role?.name === 'Super Admin'
+// Super Admin and Admin see everything; everyone else is scoped to the
+// batches they teach. Role names are matched case-insensitively.
+const ADMIN_ROLES = ['super admin', 'admin']
+export function isAdminRole(user) {
+  return ADMIN_ROLES.includes(String(user?.role?.name || '').trim().toLowerCase())
+}
+// Kept for existing callers: "unrestricted" now means any admin role.
+export const isSuperAdmin = isAdminRole
+
+// True when the user teaches at least one batch.
+export async function teachesBatches(user) {
+  if (!user?._id) return false
+  return Boolean(await Batch.exists({ teacher: user._id }))
 }
 
-// Returns null when the user may see ALL batches (Super Admin),
+// The Students module is for admins, and for teachers who have batches.
+export async function canSeeStudents(user) {
+  return isAdminRole(user) || teachesBatches(user)
+}
+
+// Express middleware form of canSeeStudents().
+export async function requireStudentAccess(req, res, next) {
+  try {
+    if (await canSeeStudents(req.user)) return next()
+    res.status(403).json({ message: 'Students are only available to admins and teachers with batches' })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+}
+
+// Returns null when the user may see ALL batches (Super Admin / Admin),
 // otherwise an array of batch _ids where this user is the assigned teacher.
 export async function scopedBatchIds(user) {
   if (isSuperAdmin(user)) return null

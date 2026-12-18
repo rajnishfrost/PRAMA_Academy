@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useStudentAuth } from '../lib/StudentAuthContext'
+import { useAuth } from '../lib/AuthContext'
 import { getImageUrl } from '../lib/imageUrl'
 
 const baseLinks = [
@@ -15,6 +16,15 @@ export default function Navbar() {
   const navigate = useNavigate()
   const location = useLocation()
   const { student, isBatch, logout } = useStudentAuth()
+  const { user: staff, logout: staffLogout } = useAuth()
+
+  // Whoever is logged in: staff (admin login) takes precedence, same as the
+  // login page, which sends staff to /admin.
+  const account = staff
+    ? { name: staff.name, email: staff.email, sub: staff.role?.name, photo: null }
+    : student
+      ? { name: student.name, email: student.email, photo: student.photo }
+      : null
 
   // Tools is public (abacus free to try); Homework only for enrolled students.
   const navLinks = [...baseLinks]
@@ -31,14 +41,15 @@ export default function Navbar() {
   }
 
   const doLogout = () => {
-    logout()
+    if (staff) staffLogout()
+    else logout()
     setOpen(false)
     navigate('/')
   }
 
-  const initial = student?.name?.charAt(0)?.toUpperCase() || '?'
-  const avatar = student?.photo ? (
-    <img src={getImageUrl(student.photo)} alt="" className="w-8 h-8 rounded-full object-cover" />
+  const initial = account?.name?.charAt(0)?.toUpperCase() || '?'
+  const avatar = account?.photo ? (
+    <img src={getImageUrl(account.photo)} alt="" className="w-8 h-8 rounded-full object-cover" />
   ) : (
     <span className="w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center text-sm font-bold">{initial}</span>
   )
@@ -80,7 +91,7 @@ export default function Navbar() {
             </li>
           ))}
 
-          {!student ? (
+          {!account ? (
             <>
               <li>
                 <Link to="/login" className="text-sm font-medium text-gray-600 hover:text-primary transition-colors">Login</Link>
@@ -98,11 +109,16 @@ export default function Navbar() {
               <div className="absolute right-0 top-full pt-2 w-52 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 transition-all duration-150 z-20">
                 <div className="bg-white rounded-xl shadow-lg border border-gray-100 py-2">
                   <div className="px-4 py-2 border-b border-gray-100">
-                    <p className="text-sm font-semibold text-gray-900 truncate">{student.name}</p>
-                    <p className="text-xs text-gray-500 truncate">{student.email}</p>
+                    <p className="text-sm font-semibold text-gray-900 truncate">{account.name}</p>
+                    <p className="text-xs text-gray-500 truncate">{account.email}</p>
+                    {account.sub && <p className="text-xs text-primary font-medium truncate mt-0.5">{account.sub}</p>}
                   </div>
-                  <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">My Profile</Link>
-                  {isBatch && <Link to="/homework" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Homework</Link>}
+                  {staff ? (
+                    <Link to="/admin" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Admin Panel</Link>
+                  ) : (
+                    <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">My Profile</Link>
+                  )}
+                  {!staff && isBatch && <Link to="/homework" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Homework</Link>}
                   <button onClick={doLogout} className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50">Logout</button>
                 </div>
               </div>
@@ -134,18 +150,23 @@ export default function Navbar() {
               </li>
             ))}
 
-            {student ? (
+            {account ? (
               <>
                 <li className="pt-2 mt-1 border-t border-gray-100">
                   <div className="flex items-center gap-3 px-4 py-2">
                     {avatar}
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{student.name}</p>
-                      <p className="text-xs text-gray-500 truncate">{student.email}</p>
+                      <p className="text-sm font-semibold text-gray-900 truncate">{account.name}</p>
+                      <p className="text-xs text-gray-500 truncate">{account.email}</p>
+                      {account.sub && <p className="text-xs text-primary font-medium truncate">{account.sub}</p>}
                     </div>
                   </div>
                 </li>
-                <li><NavLink to="/profile" onClick={() => setOpen(false)} className="block px-4 py-2.5 rounded-lg text-gray-700 hover:bg-primary/10 hover:text-primary">My Profile</NavLink></li>
+                {staff ? (
+                  <li><NavLink to="/admin" onClick={() => setOpen(false)} className="block px-4 py-2.5 rounded-lg text-gray-700 hover:bg-primary/10 hover:text-primary">Admin Panel</NavLink></li>
+                ) : (
+                  <li><NavLink to="/profile" onClick={() => setOpen(false)} className="block px-4 py-2.5 rounded-lg text-gray-700 hover:bg-primary/10 hover:text-primary">My Profile</NavLink></li>
+                )}
                 <li><button onClick={doLogout} className="block w-full text-left px-4 py-2.5 rounded-lg text-red-500 hover:bg-red-50">Logout</button></li>
               </>
             ) : (

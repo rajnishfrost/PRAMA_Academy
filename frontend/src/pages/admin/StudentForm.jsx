@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { api } from '../../lib/api'
 
 export default function StudentForm() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const backTo = useLocation().state?.from || '/admin/students'
   const isEdit = Boolean(id)
 
   const [name, setName] = useState('')
@@ -43,7 +44,7 @@ export default function StudentForm() {
       } else {
         await api.post('/admin/students', { name, email, password, batch })
       }
-      navigate('/admin/students')
+      navigate(backTo)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -113,7 +114,7 @@ export default function StudentForm() {
           <button type="submit" disabled={loading} className="bg-primary hover:bg-primary-dark text-white font-semibold px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50">
             {loading ? 'Saving...' : isEdit ? 'Update Student' : 'Create Student'}
           </button>
-          <button type="button" onClick={() => navigate('/admin/students')} className="border border-gray-300 text-gray-700 font-medium px-6 py-2.5 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+          <button type="button" onClick={() => navigate(backTo)} className="border border-gray-300 text-gray-700 font-medium px-6 py-2.5 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
         </div>
       </form>
     </div>
