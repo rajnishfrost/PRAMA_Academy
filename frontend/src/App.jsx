@@ -43,6 +43,7 @@ import Analytics from './pages/admin/Analytics'
 import Contact from './pages/Contact'
 import ClassVideo from './pages/ClassVideo'
 import NotFound from './pages/NotFound'
+import JoinBatch from './pages/JoinBatch'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -52,9 +53,11 @@ function ProtectedRoute({ children }) {
 }
 
 function PermissionRoute({ module, children }) {
-  const { hasPermission, isSuperAdmin, loading } = useAuth()
+  const { hasPermission, isSuperAdmin, canSeeStudents, loading } = useAuth()
   if (loading) return <div className="flex items-center justify-center min-h-screen">Loading...</div>
   if (!isSuperAdmin && !hasPermission(module, 'read')) return <Navigate to="/admin" replace />
+  // Students: admins, or teachers who have at least one batch
+  if (module === 'students' && !canSeeStudents) return <Navigate to="/admin" replace />
   return children
 }
 
@@ -92,6 +95,7 @@ export default function App() {
         {/* Unified auth — one login for admins/staff and students */}
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={<StudentSignup />} />
+        <Route path="join/:token" element={<JoinBatch />} />
         <Route path="profile" element={<RequireStudent><StudentProfile /></RequireStudent>} />
 
         {/* Tools — public page; Virtual Abacus open to all, other tools need a batch account */}

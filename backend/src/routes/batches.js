@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import crypto from 'crypto'
 import Batch from '../models/Batch.js'
 import Student from '../models/Student.js'
 import User from '../models/User.js'
@@ -91,6 +92,37 @@ router.put('/:id', authenticate, checkPermission('batches', 'edit'), async (req,
     if (isActive !== undefined) batch.isActive = isActive
     await batch.save()
     res.json({ batch })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// Invite link: create one (or return the current one)
+router.post('/:id/share', authenticate, checkPermission('batches', 'edit'), async (req, res) => {
+  try {
+    const batch = await Batch.findById(req.params.id)
+    if (!batch) return res.status(404).json({ message: 'Batch not found' })
+    if (!(await canAccessBatch(req.user, batch._id))) return res.status(403).json({ message: 'You do not have access to this batch' })
+    if (!batch.shareToken) {
+      batch.shareToken = crypto.randomBytes(18).toString('base64url')
+      await batch.save()
+    }
+    res.json({ shareToken: batch.shareToken })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// Invite link: expire it now. The old link stops working for good;
+// creating a link again gives a brand-new one.
+router.delete('/:id/share', authenticate, checkPermission('batches', 'edit'), async (req, res) => {
+  try {
+    const batch = await Batch.findById(req.params.id)
+    if (!batch) return res.status(404).json({ message: 'Batch not found' })
+    if (!(await canAccessBatch(req.user, batch._id))) return res.status(403).json({ message: 'You do not have access to this batch' })
+    batch.shareToken = undefined
+    await batch.save()
+    res.json({ shareToken: null })
   } catch (err) {
     res.status(500).json({ message: err.message })
   }

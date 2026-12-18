@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useStudentAuth } from '../lib/StudentAuthContext'
 
 export default function StudentSignup() {
   const { signup } = useStudentAuth()
   const navigate = useNavigate()
+  const { from, invite } = useLocation().state || {}
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -21,7 +22,7 @@ export default function StudentSignup() {
     setLoading(true)
     try {
       await signup(name, email, password)
-      navigate('/tools', { replace: true })
+      navigate(from || '/tools', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -34,7 +35,11 @@ export default function StudentSignup() {
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Create Account</h1>
-          <p className="text-sm text-gray-500 mt-1">Free account — practise on the Virtual Abacus.</p>
+          {invite ? (
+            <p className="text-sm text-gray-500 mt-1">Create your account to join <span className="font-semibold text-gray-900">{invite}</span>.</p>
+          ) : (
+            <p className="text-sm text-gray-500 mt-1">Free account — practise on the Virtual Abacus.</p>
+          )}
         </div>
 
         <form onSubmit={submit} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 space-y-4">
@@ -82,7 +87,7 @@ export default function StudentSignup() {
 
           <p className="text-sm text-gray-500 text-center">
             Already have an account?{' '}
-            <Link to="/login" className="text-primary font-medium hover:underline">Sign in</Link>
+            <Link to="/login" state={from ? { from, invite } : undefined} className="text-primary font-medium hover:underline">Sign in</Link>
           </p>
         </form>
 

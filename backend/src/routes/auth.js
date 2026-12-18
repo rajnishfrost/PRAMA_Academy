@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 import Student from '../models/Student.js'
 import { authenticate } from '../middleware/auth.js'
+import { teachesBatches } from '../lib/teacherScope.js'
 
 const router = Router()
 
@@ -66,6 +67,12 @@ function publicStudent(s) {
   }
 }
 
+// Staff user as sent to the client, plus whether they teach any batch
+// (the admin UI shows the Students module only to admins and to teachers).
+async function staffPayload(user) {
+  return { ...user.toJSON(), teachesBatches: await teachesBatches(user) }
+}
+
 // Unified login — one entry point for everyone.
 // Checks admin/staff users first, then students, and tells the client which
 // kind of session it is via `kind` so the frontend can route accordingly.
@@ -89,7 +96,7 @@ router.post('/login', async (req, res) => {
     if (user && (await user.comparePassword(password))) {
       if (!user.isActive) return res.status(403).json({ message: 'Account deactivated' })
       clearAttempts(ip)
-      return res.json({ kind: 'admin', token: generateToken(user), user })
+      return res.json({ kind: 'admin', token: generateToken(user), user: await staffPayload(user) })
     }
 
     // 2) Student account (signup / batch)
@@ -118,7 +125,11 @@ router.post('/login', async (req, res) => {
 
 // Get current user
 router.get('/me', authenticate, async (req, res) => {
-  res.json({ user: req.user })
+  try {
+    res.json({ user: await staffPayload(req.user) })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
 })
 
 export default router

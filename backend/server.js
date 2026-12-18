@@ -14,6 +14,7 @@ import contactRoutes from './src/routes/contact.js'
 import classVideoRoutes from './src/routes/classVideo.js'
 import studentAuthRoutes from './src/routes/studentAuth.js'
 import batchRoutes from './src/routes/batches.js'
+import batchJoinRoutes from './src/routes/batchJoin.js'
 import adminStudentRoutes from './src/routes/adminStudents.js'
 import homeworkRoutes from './src/routes/homework.js'
 import studentHomeworkRoutes from './src/routes/studentHomework.js'
@@ -66,6 +67,7 @@ app.use('/api/contact', contactRoutes)
 app.use('/api/class-video', classVideoRoutes)
 app.use('/api/student-auth', studentAuthRoutes)
 app.use('/api/batches', batchRoutes)
+app.use('/api/join', batchJoinRoutes)
 app.use('/api/admin/students', adminStudentRoutes)
 app.use('/api/homework', homeworkRoutes)
 app.use('/api/student-homework', studentHomeworkRoutes)

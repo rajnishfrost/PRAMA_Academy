@@ -4,7 +4,7 @@ import { useAuth } from '../../lib/AuthContext'
 import { api } from '../../lib/api'
 
 export default function Dashboard() {
-  const { user, hasPermission } = useAuth()
+  const { user, hasPermission, canSeeStudents } = useAuth()
   const [stats, setStats] = useState({ courses: 0, team: 0, brandAmb: 0, messages: 0, classVideos: 0, users: 0, roles: 0 })
 
   const allCards = [
@@ -17,7 +17,7 @@ export default function Dashboard() {
     { label: 'Roles', key: 'roles', module: 'roles', endpoint: '/roles?limit=1', extract: (d) => d.total ?? d.roles?.length ?? 0, to: '/admin/roles', color: 'bg-purple-500' },
   ]
 
-  const visibleCards = allCards.filter((c) => hasPermission(c.module, 'read'))
+  const visibleCards = allCards.filter((c) => hasPermission(c.module, 'read') && (c.module !== 'students' || canSeeStudents))
 
   useEffect(() => {
     visibleCards.forEach((c) => {
