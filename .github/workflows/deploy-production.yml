@@ -1,7 +1,7 @@
 # Deploy Prama Academy to the Oracle VPS (prama-server) on every push to `production`.
 #
 #   Frontend : Vite build  -> /srv/prama/frontend   (served by nginx)
-#   Backend  : Node/Express -> /srv/prama/backend   (PM2 app "prama-be", port 4020)
+#   Backend  : Node/Express -> /srv/prama/backend   (PM2 app "prama-be", port 4021)
 #   Uploads  : server's /srv/prama/backend/uploads is never deleted/overwritten;
 #              files tracked in git are only added if missing.
 #   Secrets  : backend/.env lives ONLY on the server (MongoDB Atlas URI, JWT secret).
