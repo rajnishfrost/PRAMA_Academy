@@ -90,7 +90,7 @@ export default function HomeworkAttempt() {
     const accuracy = summary?.accuracy ?? Math.round((correctCount / total) * 100)
     return (
       <section className="min-h-screen bg-gray-50 pt-28 pb-16 px-4">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-3xl mx-auto">
           <Link to="/homework" className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-primary transition-colors mb-4">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
             Back to Homework
@@ -119,9 +119,9 @@ export default function HomeworkAttempt() {
                   <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs ${r.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                     {r.correct ? '✓' : '✕'}
                   </span>
-                  <span className="font-mono text-sm text-gray-800">{r.display} =</span>
+                  <span className="font-mono text-lg md:text-xl text-gray-900">{r.display} =</span>
                 </div>
-                <div className="text-right shrink-0 text-sm">
+                <div className="text-right shrink-0 text-lg md:text-xl font-mono">
                   <span className={r.correct ? 'text-emerald-700 font-semibold' : 'text-red-600 font-semibold line-through'}>
                     {r.given === null || r.given === undefined ? '—' : r.given}
                   </span>
@@ -139,7 +139,7 @@ export default function HomeworkAttempt() {
   const blanks = answers.filter((a) => a === '' || a === null).length
   return (
     <section className="min-h-screen bg-gray-50 pt-28 pb-28 px-4">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-3xl mx-auto">
         <Link to="/homework" className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-primary transition-colors mb-3">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
           Back
@@ -151,8 +151,8 @@ export default function HomeworkAttempt() {
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {hw.questions.map((q) => (
             <div key={q.index} className="bg-white rounded-xl border border-gray-100 p-3 flex items-center gap-3">
-              <span className="text-xs text-gray-400 w-6 shrink-0">Q{q.index + 1}</span>
-              <span className="font-mono text-base text-gray-800 flex-1 text-right whitespace-nowrap overflow-x-auto">{q.display} =</span>
+              <span className="text-sm text-gray-400 w-8 shrink-0">Q{q.index + 1}</span>
+              <span className="font-mono text-xl md:text-2xl text-gray-900 flex-1 text-right whitespace-nowrap overflow-x-auto">{q.display} =</span>
               <input
                 inputMode="numeric"
                 value={answers[q.index]}
@@ -160,7 +160,7 @@ export default function HomeworkAttempt() {
                   const v = e.target.value.replace(/[^0-9-]/g, '')
                   setAnswers((prev) => prev.map((a, i) => (i === q.index ? v : a)))
                 }}
-                className="w-20 shrink-0 px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-center focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                className="w-24 md:w-28 shrink-0 px-2 py-2 border border-gray-300 rounded-lg text-lg md:text-xl font-mono text-center focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                 placeholder="?"
               />
             </div>
@@ -170,7 +170,7 @@ export default function HomeworkAttempt() {
 
       {/* Sticky footer bar */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 z-30">
-        <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div className="text-sm text-gray-600">
             {remaining !== null ? (
               <span className={remaining <= 30 ? 'text-red-600 font-bold' : 'font-medium'}>⏱ {fmtTime(remaining)} left</span>

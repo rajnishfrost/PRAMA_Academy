@@ -475,7 +475,7 @@ export default function FlashAnzan() {
                 <div className="mb-4 text-xs font-medium text-gray-400">
                   {flashAnswer !== null ? (flashAnswer.pairs ? 'Answers' : 'Answer') : currentIndex >= 0 ? `${currentIndex + 1} / ${sequence.length}` : 'Get ready...'}
                 </div>
-                <div className="min-h-32 md:min-h-40 flex items-center justify-center py-2">
+                <div className="min-h-40 md:min-h-56 flex items-center justify-center py-2">
                   {flashAnswer !== null ? (
                     flashAnswer.pairs ? (
                       <div className="flex flex-col items-center justify-center gap-1 max-h-56 overflow-auto px-2">
@@ -493,14 +493,14 @@ export default function FlashAnzan() {
                     const opColors = { '+': 'text-gray-900', '-': 'text-red-500', '×': 'text-blue-600', '÷': 'text-purple-600' }
                     if (item.type === 'pair') {
                       return (
-                        <span className={`text-5xl md:text-7xl font-bold tabular-nums ${opColors[item.op] || 'text-gray-900'}`}>
+                        <span className={`text-6xl md:text-8xl lg:text-9xl leading-none font-bold tabular-nums ${opColors[item.op] || 'text-gray-900'}`}>
                           {item.a} {item.op} {item.b}
                         </span>
                       )
                     }
                     const prefix = currentIndex > 0 ? `${item.op} ` : ''
                     return (
-                      <span className={`text-6xl md:text-8xl font-bold tabular-nums ${opColors[item.op] || 'text-gray-900'}`}>
+                      <span className={`text-7xl md:text-9xl lg:text-[11rem] leading-none font-bold tabular-nums ${opColors[item.op] || 'text-gray-900'}`}>
                         {prefix}{item.value}
                       </span>
                     )

@@ -300,22 +300,22 @@ export default function Worksheet() {
               </div>
               <div className={`grid gap-6 ${
                 isVertical
-                  ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-                  : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4'
+                  ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+                  : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
               }`}>
                 {problems.map((p, i) => (
                   <div
                     key={i}
                     className="bg-white border border-gray-100 rounded-xl p-4 text-center"
                   >
-                    <span className="text-xs text-gray-400 mb-2 block">Q{i + 1}</span>
+                    <span className="text-sm text-gray-400 mb-2 block">Q{i + 1}</span>
                     {isVertical ? (
                       <div className="font-mono text-right inline-block">
                         {p.nums.map((n, j) => {
                           const val = typeof n === 'object' ? n.value : n
                           const sign = typeof n === 'object' ? n.sign : '+'
                           return (
-                            <div key={j} className="text-lg">
+                            <div key={j} className="text-2xl md:text-3xl leading-snug">
                               {j === 0 ? (
                                 <span className="mr-1 invisible">+</span>
                               ) : (
@@ -325,7 +325,7 @@ export default function Worksheet() {
                             </div>
                           )
                         })}
-                        <div className="border-t-2 border-gray-800 mt-1 pt-1 text-lg">
+                        <div className="border-t-2 border-gray-800 mt-1 pt-1 text-2xl md:text-3xl">
                           {showAnswers ? (
                             <span className="text-green-600 font-semibold">{p.answer}</span>
                           ) : (
@@ -335,10 +335,10 @@ export default function Worksheet() {
                       </div>
                     ) : (
                       <div>
-                        <p className="text-lg font-mono">
+                        <p className="text-2xl md:text-3xl font-mono">
                           {p.a} {opSymbol[p.op]} {p.b}
                         </p>
-                        <div className="border-t-2 border-gray-800 mt-2 pt-2 text-lg font-mono">
+                        <div className="border-t-2 border-gray-800 mt-2 pt-2 text-2xl md:text-3xl font-mono">
                           {showAnswers ? (
                             <span className="text-green-600 font-semibold">= {p.answer}</span>
                           ) : (
