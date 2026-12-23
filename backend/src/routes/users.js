@@ -101,6 +101,12 @@ router.post('/', authenticate, checkPermission('users', 'write'), async (req, re
 // Update user
 router.put('/:id', authenticate, checkPermission('users', 'edit'), async (req, res) => {
   try {
+    // Staff can't edit their own account here (name, email, role, status...).
+    // Their only self-service change is the photo, via POST /api/auth/me/photo.
+    if (req.params.id === req.user._id.toString() && req.user.role?.name !== 'Super Admin') {
+      return res.status(403).json({ message: 'You cannot edit your own account. You can only change your photo from My Profile.' })
+    }
+
     const user = await User.findById(req.params.id).populate('role')
     if (!user) return res.status(404).json({ message: 'User not found' })
 

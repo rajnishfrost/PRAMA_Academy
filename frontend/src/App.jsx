@@ -44,6 +44,7 @@ import Contact from './pages/Contact'
 import ClassVideo from './pages/ClassVideo'
 import NotFound from './pages/NotFound'
 import JoinBatch from './pages/JoinBatch'
+import StaffProfile from './pages/admin/StaffProfile'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -117,6 +118,7 @@ export default function App() {
       <Route path="admin/login" element={<Navigate to="/login" replace />} />
       <Route path="admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
         <Route index element={<DashboardRoute />} />
+        <Route path="profile" element={<StaffProfile />} />
         <Route path="courses" element={<PermissionRoute module="courses"><AdminCourses /></PermissionRoute>} />
         <Route path="courses/new" element={<PermissionRoute module="courses"><CourseForm /></PermissionRoute>} />
         <Route path="courses/:id/edit" element={<PermissionRoute module="courses"><CourseForm /></PermissionRoute>} />

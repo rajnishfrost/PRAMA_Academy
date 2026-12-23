@@ -1,5 +1,8 @@
 import { Router } from 'express'
 import jwt from 'jsonwebtoken'
+import multer from 'multer'
+import path from 'path'
+import fs from 'fs'
 import User from '../models/User.js'
 import Student from '../models/Student.js'
 import { authenticate } from '../middleware/auth.js'
@@ -130,6 +133,75 @@ router.get('/me', authenticate, async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: err.message })
   }
+})
+
+/* ---------- My Profile: staff may change their photo, and nothing else ----------
+   This is the only self-service write a staff user has. It accepts a single
+   image file and touches only `photo` — any other field sent with the request
+   is ignored. Name, email, password, role and status are changed by an admin
+   in the Users module (PUT /api/users/:id), which refuses self-edits. */
+const PROFILE_DIR = 'uploads/profile'
+const ALLOWED_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }
+
+const staffPhotoUpload = multer({
+  storage: multer.diskStorage({
+    destination(req, file, cb) {
+      fs.mkdirSync(PROFILE_DIR, { recursive: true })
+      cb(null, PROFILE_DIR)
+    },
+    // Name is built server-side from the user id; the client's filename is never used
+    filename(req, file, cb) {
+      cb(null, `staff-${req.user._id}-${Date.now()}${ALLOWED_EXT[file.mimetype]}`)
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter(req, file, cb) {
+    if (ALLOWED_EXT[file.mimetype]) cb(null, true)
+    else cb(new Error('Only JPG, PNG or WEBP images are allowed'))
+  },
+})
+
+// The browser-sent type can be faked, so check the file's real signature too.
+function looksLikeImage(file) {
+  const fd = fs.openSync(file.path, 'r')
+  const buf = Buffer.alloc(12)
+  fs.readSync(fd, buf, 0, 12, 0)
+  fs.closeSync(fd)
+  const jpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
+  const png = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  const webp = buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP'
+  return jpg || png || webp
+}
+
+function removeFile(p) {
+  fs.promises.unlink(p).catch(() => {})
+}
+
+router.post('/me/photo', authenticate, (req, res) => {
+  staffPhotoUpload.single('file')(req, res, async (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ message: 'Image exceeds the 5MB limit' })
+      return res.status(400).json({ message: err.message })
+    }
+    if (!req.file) return res.status(400).json({ message: 'No file uploaded' })
+    try {
+      if (!looksLikeImage(req.file)) {
+        removeFile(req.file.path)
+        return res.status(400).json({ message: 'That file is not a valid image' })
+      }
+      const old = req.user.photo
+      req.user.photo = `/uploads/profile/${req.file.filename}`
+      await req.user.save()
+      // Clean up this user's previous staff photo
+      if (old && path.basename(old).startsWith(`staff-${req.user._id}-`)) {
+        removeFile(path.join(PROFILE_DIR, path.basename(old)))
+      }
+      res.json({ user: await staffPayload(req.user) })
+    } catch (e) {
+      removeFile(req.file.path)
+      res.status(500).json({ message: e.message })
+    }
+  })
 })
 
 export default router

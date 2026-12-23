@@ -7,6 +7,9 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true, minlength: 6 },
   role: { type: mongoose.Schema.Types.ObjectId, ref: 'Role', required: true },
   isActive: { type: Boolean, default: true },
+  // Profile photo. Staff can change ONLY this about themselves
+  // (POST /api/auth/me/photo); everything else is managed by admins.
+  photo: { type: String, default: '' },
 }, { timestamps: true })
 
 userSchema.pre('save', async function (next) {

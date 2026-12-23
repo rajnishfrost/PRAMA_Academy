@@ -21,7 +21,7 @@ export default function Navbar() {
   // Whoever is logged in: staff (admin login) takes precedence, same as the
   // login page, which sends staff to /admin.
   const account = staff
-    ? { name: staff.name, email: staff.email, sub: staff.role?.name, photo: null }
+    ? { name: staff.name, email: staff.email, sub: staff.role?.name, photo: staff.photo }
     : student
       ? { name: student.name, email: student.email, photo: student.photo }
       : null
@@ -114,7 +114,10 @@ export default function Navbar() {
                     {account.sub && <p className="text-xs text-primary font-medium truncate mt-0.5">{account.sub}</p>}
                   </div>
                   {staff ? (
-                    <Link to="/admin" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Admin Panel</Link>
+                    <>
+                      <Link to="/admin/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">My Profile</Link>
+                      <Link to="/admin" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Admin Panel</Link>
+                    </>
                   ) : (
                     <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">My Profile</Link>
                   )}
@@ -163,7 +166,10 @@ export default function Navbar() {
                   </div>
                 </li>
                 {staff ? (
-                  <li><NavLink to="/admin" onClick={() => setOpen(false)} className="block px-4 py-2.5 rounded-lg text-gray-700 hover:bg-primary/10 hover:text-primary">Admin Panel</NavLink></li>
+                  <>
+                    <li><NavLink to="/admin/profile" onClick={() => setOpen(false)} className="block px-4 py-2.5 rounded-lg text-gray-700 hover:bg-primary/10 hover:text-primary">My Profile</NavLink></li>
+                    <li><NavLink to="/admin" onClick={() => setOpen(false)} className="block px-4 py-2.5 rounded-lg text-gray-700 hover:bg-primary/10 hover:text-primary">Admin Panel</NavLink></li>
+                  </>
                 ) : (
                   <li><NavLink to="/profile" onClick={() => setOpen(false)} className="block px-4 py-2.5 rounded-lg text-gray-700 hover:bg-primary/10 hover:text-primary">My Profile</NavLink></li>
                 )}
