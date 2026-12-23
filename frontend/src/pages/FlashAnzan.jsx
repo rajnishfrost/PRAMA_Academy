@@ -523,8 +523,8 @@ export default function FlashAnzan() {
                     <p className="text-sm text-gray-500 mb-4 text-center">Enter the answer for each problem</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
                       {sequence.map((item, i) => (
-                        <div key={i} className="flex items-center gap-3 bg-gray-50 rounded-lg px-3 py-2">
-                          <span className="text-sm font-mono font-semibold text-gray-700 tabular-nums w-24 sm:w-28">
+                        <div key={i} className="flex items-center gap-3 bg-gray-50 rounded-lg px-4 py-3">
+                          <span className="flex-1 min-w-0 text-xl md:text-2xl font-mono font-semibold text-gray-900 tabular-nums whitespace-nowrap">
                             {item.a} {item.op} {item.b} =
                           </span>
                           <input
@@ -536,7 +536,7 @@ export default function FlashAnzan() {
                               next[i] = e.target.value
                               setPairAnswers(next)
                             }}
-                            className="flex-1 min-w-0 px-2 py-1.5 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
+                            className="w-24 md:w-28 shrink-0 px-2 py-2 border border-gray-300 rounded-lg text-lg md:text-xl font-mono text-center focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
                             placeholder="?"
                           />
                         </div>
