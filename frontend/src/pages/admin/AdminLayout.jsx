@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../lib/AuthContext'
+import { getImageUrl } from '../../lib/imageUrl'
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', end: true },
@@ -91,16 +92,22 @@ export default function AdminLayout() {
         </nav>
 
         <div className="p-4 border-t border-gray-800">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold shrink-0">
-              {user?.name?.charAt(0)?.toUpperCase()}
-            </div>
+          <Link to="/admin/profile" onClick={handleNav} className="flex items-center gap-3 mb-3 group" title="My Profile">
+            {user?.photo ? (
+              <img src={getImageUrl(user.photo)} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold shrink-0">
+                {user?.name?.charAt(0)?.toUpperCase()}
+              </div>
+            )}
             <div className="min-w-0">
-              <div className="text-sm font-medium text-white truncate">{user?.name}</div>
+              <div className="text-sm font-medium text-white truncate group-hover:text-primary transition-colors">{user?.name}</div>
               <div className="text-xs text-gray-500 truncate">{user?.role?.name}</div>
             </div>
-          </div>
+          </Link>
           <div className="flex items-center gap-3 pl-1">
+            <Link to="/admin/profile" onClick={handleNav} className="text-xs text-gray-400 hover:text-primary transition-colors">My Profile</Link>
+            <span className="text-gray-700 text-xs">|</span>
             <Link to="/" className="text-xs text-gray-400 hover:text-primary transition-colors">View Site</Link>
             <span className="text-gray-700 text-xs">|</span>
             <button onClick={logout} className="text-xs text-gray-400 hover:text-red-400 transition-colors">Logout</button>
@@ -123,9 +130,15 @@ export default function AdminLayout() {
           <span className="text-sm font-bold text-gray-900">
             PRAMA <span className="text-primary">ADMIN</span>
           </span>
-          <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
-            {user?.name?.charAt(0)?.toUpperCase()}
-          </div>
+          <Link to="/admin/profile" aria-label="My Profile">
+            {user?.photo ? (
+              <img src={getImageUrl(user.photo)} alt="" className="w-8 h-8 rounded-full object-cover" />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
+                {user?.name?.charAt(0)?.toUpperCase()}
+              </div>
+            )}
+          </Link>
         </header>
 
         <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto">
